@@ -1,0 +1,27 @@
+{
+  "$schema": "../../eywaria/packages/system/cli/registry-cli/schema/eywaria.registration.schema.json",
+  "schemaVersion": 1,
+  "eywarians": [
+    {
+      "eywarianId": "eywaria-tpl-gwas",
+      "displayName": "Google Sheets add-on",
+      "kind": "app",
+      "definitions": ["packages/eywarian/src"],
+      "users": "owner-reach"
+    }
+  ],
+  "apps": [
+    {
+      "id": "eywaria-tpl-gwas-addon",
+      "name": "Google Sheets add-on",
+      "kind": "google-workspace-addon",
+      "channels": ["apps-script"],
+      "path": "packages/addon",
+      "eywarian": "eywaria-tpl-gwas",
+      "build": {
+        "command": "pnpm build",
+        "output": "dist"
+      }
+    }
+  ]
+}

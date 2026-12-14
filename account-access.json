@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "package": "packages/addon",
+      "disposition": "exempt",
+      "basis": "host-signs-in",
+      "reason": "The add-on is a card panel inside Google Workspace, which already signs the person in; it draws no page of its own, so there is no sign-in, register or profile page to mount and the Google identity is the person's."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@eywaria-tpl-gwas/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Host-neutral Sheets card capabilities and the shared core API instance",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@eywaria-libs/google-workspace-addon": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

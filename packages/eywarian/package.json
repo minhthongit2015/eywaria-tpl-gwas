@@ -1,0 +1,26 @@
+{
+  "name": "@eywaria-tpl-gwas/eywarian",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Eywaria-facing entity definition and API contract for the Sheets add-on template",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@eywaria/eywaria-core": "workspace:*",
+    "@eywaria/eywarian-core": "workspace:*",
+    "@eywaria-tpl-gwas/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}
