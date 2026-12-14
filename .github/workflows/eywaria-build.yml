@@ -60,6 +60,7 @@ jobs:
       platforms: ${{ steps.read.outputs.platforms }}
       steam: ${{ steps.read.outputs.steam }}
       android_signing: ${{ steps.read.outputs.android_signing }}
+      apps_script_push: ${{ steps.read.outputs.apps_script_push }}
     steps:
       - id: read
         name: Read what was asked for
@@ -81,6 +82,7 @@ jobs:
             exit 1
           fi
           steam=false
+          apps_script_push=true
           wanted=
           IFS=', ' read -ra asked <<< "$ASKED"
           for each in "${asked[@]}"; do
@@ -94,12 +96,12 @@ jobs:
               exit 1
             fi
             if [ "$each" = apps-script ] && [ "$HAS_APPS_SCRIPT_CREDENTIAL" != true ]; then
-              echo "::error::The add-on is pushed to Apps Script as the person who signed in with clasp, and the repository has no CLASPRC_JSON secret. Run clasp login, add the content of ~/.clasprc.json as the secret CLASPRC_JSON, and run again."
-              exit 1
+              echo "::warning::The add-on is built and kept as a bundle, and not pushed: it is pushed to Apps Script as the person who signed in with clasp, and the repository has no CLASPRC_JSON secret. Run clasp login, add the content of ~/.clasprc.json as the secret CLASPRC_JSON, and run again."
+              apps_script_push=false
             fi
             if [ "$each" = apps-script ] && [ "$HAS_APPS_SCRIPT_ID" != true ]; then
-              echo "::error::The add-on has no Apps Script project to go to. Add the script id (script.google.com, Project settings) as the repository variable APPS_SCRIPT_ID, and run again."
-              exit 1
+              echo "::warning::The add-on is built and kept as a bundle, and not pushed: it has no Apps Script project to go to. Add the script id (script.google.com, Project settings) as the repository variable APPS_SCRIPT_ID, and run again."
+              apps_script_push=false
             fi
             platforms="$platforms$each,"
           done
@@ -111,10 +113,11 @@ jobs:
             echo "platforms=$platforms"
             echo "steam=$steam"
             echo "android_signing=$HAS_ANDROID_SIGNING"
+            echo "apps_script_push=$apps_script_push"
           } >> "$GITHUB_OUTPUT"
 
   addon:
-    name: Push the add-on to Apps Script and deploy it
+    name: Build the add-on and push it to Apps Script
     needs: request
     if: ${{ contains(needs.request.outputs.platforms, ',apps-script,') }}
     runs-on: ubuntu-latest
@@ -145,9 +148,12 @@ jobs:
           git config --global core.longpaths true
           git config --global url."https://x-access-token:$TOKEN@github.com/".insteadOf "https://github.com/"
           node scripts/ci.cjs rebuild $EYWARIA_KEEP
+      # On Windows the standalone pnpm is an executable (pnpm.exe), which a script's execFileSync("pnpm") finds; the
+      # npm-installed one is pnpm.cmd, which only a shell finds (spawnSync pnpm ENOENT in drop-absent-links, run 49276373695).
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: container/package.json
+          standalone: ${{ runner.os == 'Windows' }}
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -176,7 +182,21 @@ jobs:
       - name: Build
         working-directory: ${{ env.EYWARIA_APP }}/packages/addon
         run: pnpm build
+      - name: Keep the bundle
+        working-directory: ${{ env.EYWARIA_APP }}/packages/addon/dist
+        run: |
+          take() {
+            if [ ! -f "$4" ]; then
+              echo "::error::The build left no $2 file for $1."
+              exit 1
+            fi
+            mkdir -p "$FILES/$1/$2"
+            cp "$4" "$FILES/$1/$2/$3"
+          }
+          zip -qr "$RUNNER_TEMP/bundle.zip" .
+          take apps-script zip "eywaria-tpl-gwas-$VERSION-apps-script.zip" "$RUNNER_TEMP/bundle.zip"
       - name: Push and deploy
+        if: ${{ needs.request.outputs.apps_script_push == 'true' }}
         working-directory: ${{ env.EYWARIA_APP }}/packages/addon
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
@@ -195,6 +215,7 @@ jobs:
           printf '{"scriptId":"%s","deploymentId":"%s","version":"%s"}\n' "$SCRIPT_ID" "$deployment" "$VERSION" > "$RUNNER_TEMP/deployment.json"
           echo "::notice::Deployed $deployment on script $SCRIPT_ID"
       - name: Collect the deployment
+        if: ${{ needs.request.outputs.apps_script_push == 'true' }}
         env:
           SCRIPT_ID: ${{ vars.APPS_SCRIPT_ID }}
         run: |
